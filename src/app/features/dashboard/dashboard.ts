@@ -1,7 +1,8 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, NgZone, PLATFORM_ID, inject, OnInit } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { Appointment } from '../../core/models/appointment.model';
+import { atualizarPeriodicamente } from '../../core/utils/atualizacao-automatica';
 
 @Component({
   selector: 'app-dashboard',
@@ -11,7 +12,10 @@ import { Appointment } from '../../core/models/appointment.model';
 })
 export class Dashboard implements OnInit {
   private appointmentService = inject(AppointmentService);
-  
+  private destroyRef = inject(DestroyRef);
+  private zone = inject(NgZone);
+  private ehNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+
   appointments: Appointment[] = [];
   /** So os de hoje, em ordem de horario: e o que o card "Agenda do Dia" exibe. */
   todayAppointments: Appointment[] = [];
@@ -34,6 +38,12 @@ export class Dashboard implements OnInit {
 
   ngOnInit() {
     this.loadDashboardData();
+
+    // O painel e a tela que o dono deixa aberta; sem reperguntar, os numeros
+    // congelavam no momento em que a pagina foi carregada.
+    if (this.ehNavegador) {
+      atualizarPeriodicamente(this.zone, this.destroyRef, () => this.loadDashboardData());
+    }
   }
 
   loadDashboardData() {
@@ -45,14 +55,26 @@ export class Dashboard implements OnInit {
       },
       error: (err) => {
         console.error('Error loading dashboard data', err);
-        // Fallback for UI demo when no backend is running
-        this.appointments = [];
         this.loading = false;
       }
     });
   }
 
   calculateMetrics() {
+    // Zerar antes de somar. Os contadores abaixo sao incrementados dentro do
+    // forEach, entao chamar este metodo uma segunda vez (atualizacao
+    // automatica) dobrava todos os numeros do painel.
+    this.statusDistribution = {
+      PENDING: 0,
+      CONFIRMED: 0,
+      IN_PROGRESS: 0,
+      COMPLETED: 0,
+      CANCELLED: 0
+    };
+    this.todayAppointments = [];
+    this.todayAppointmentsCount = 0;
+    this.activeAppointmentsCount = 0;
+
     const today = new Date();
     today.setHours(0,0,0,0);
     const now = new Date();

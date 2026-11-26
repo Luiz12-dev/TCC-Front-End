@@ -1,7 +1,8 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, NgZone, PLATFORM_ID, inject, OnInit } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { Appointment, AppointmentStatus } from '../../core/models/appointment.model';
+import { atualizarPeriodicamente } from '../../core/utils/atualizacao-automatica';
 
 @Component({
   selector: 'app-appointments',
@@ -11,7 +12,10 @@ import { Appointment, AppointmentStatus } from '../../core/models/appointment.mo
 })
 export class Appointments implements OnInit {
   private appointmentService = inject(AppointmentService);
-  
+  private destroyRef = inject(DestroyRef);
+  private zone = inject(NgZone);
+  private ehNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+
   appointments: Appointment[] = [];
   filteredAppointments: Appointment[] = [];
   loading = true;
@@ -19,14 +23,28 @@ export class Appointments implements OnInit {
 
   ngOnInit() {
     this.loadAppointments();
+
+    // Um cliente pode cancelar pelo lado dele a qualquer momento; sem
+    // reperguntar, o dono operava sobre uma agenda desatualizada.
+    if (this.ehNavegador) {
+      atualizarPeriodicamente(this.zone, this.destroyRef, () => this.loadAppointments(true));
+    }
   }
 
-  loadAppointments() {
-    this.loading = true;
+  /**
+   * @param silencioso atualizacao de fundo: nao acende o "carregando" e
+   * preserva o filtro escolhido. Recarregar com applyFilter('ALL') jogaria o
+   * dono de volta para "Todos" a cada 20 segundos, no meio do trabalho dele.
+   */
+  loadAppointments(silencioso = false) {
+    if (!silencioso) {
+      this.loading = true;
+    }
+
     this.appointmentService.getAll().subscribe({
       next: (data) => {
         this.appointments = data || [];
-        this.applyFilter('ALL');
+        this.applyFilter(silencioso ? this.currentFilter : 'ALL');
         this.loading = false;
       },
       error: (err) => {

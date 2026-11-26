@@ -67,7 +67,9 @@
         
         <div class="modal-footer flex justify-end gap-md">
           <button type="button" class="btn btn-outline" (click)="closeModal()">Cancelar</button>
-          <button type="submit" class="btn btn-primary" [disabled]="bpForm.invalid">Salvar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="bpForm.invalid || salvando">
+            {{ salvando ? 'Salvando...' : 'Salvar' }}
+          </button>
         </div>
       </form>
     </div>

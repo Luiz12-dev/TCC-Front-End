@@ -1,9 +1,10 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, NgZone, PLATFORM_ID, inject, OnInit } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { AppointmentService } from '../../../core/services/appointment.service';
 import { Appointment, AppointmentStatus } from '../../../core/models/appointment.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmModal } from '../../../shared/confirm-modal/confirm-modal';
+import { atualizarPeriodicamente } from '../../../core/utils/atualizacao-automatica';
 
 @Component({
   selector: 'app-history',
@@ -14,7 +15,10 @@ import { ConfirmModal } from '../../../shared/confirm-modal/confirm-modal';
 export class History implements OnInit {
   private appointmentService = inject(AppointmentService);
   private toast = inject(ToastService);
-  
+  private destroyRef = inject(DestroyRef);
+  private zone = inject(NgZone);
+  private ehNavegador = isPlatformBrowser(inject(PLATFORM_ID));
+
   history: Appointment[] = [];
   filteredHistory: Appointment[] = [];
   loading = true;
@@ -26,10 +30,22 @@ export class History implements OnInit {
 
   ngOnInit() {
     this.loadHistory();
+
+    if (this.ehNavegador) {
+      atualizarPeriodicamente(this.zone, this.destroyRef, () => this.loadHistory(true));
+    }
   }
 
-  loadHistory() {
-    this.loading = true;
+  /**
+   * @param silencioso atualizacao de fundo: nao acende o "carregando" nem
+   * mostra erro. Sem isso a tela piscava o esqueleto de carregamento a cada
+   * 20 segundos, e uma falha passageira de rede enchia a tela de avisos.
+   */
+  loadHistory(silencioso = false) {
+    if (!silencioso) {
+      this.loading = true;
+    }
+
     this.appointmentService.getMyHistory().subscribe({
       next: (data) => {
         this.history = data || [];
@@ -39,7 +55,9 @@ export class History implements OnInit {
       error: (err) => {
         console.error('Error loading history', err);
         this.loading = false;
-        this.toast.error('Erro ao carregar histórico.');
+        if (!silencioso) {
+          this.toast.error('Erro ao carregar histórico.');
+        }
       }
     });
   }
