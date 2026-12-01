@@ -2,10 +2,84 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+
+  /* Sem largura explicita, o navegador dimensionava a barra pelo conteudo:
+     como item flex com flex-basis auto, ela esticava e chegava a ocupar mais
+     da metade da tela, espremendo o painel. */
+  /* 230px e nao 260: a tela de trabalho tem ~1230px uteis (1536 a 125% de
+     escala), entao cada pixel aqui falta na tabela de agendamentos. */
+  width: 230px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-right: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  transition: width 0.2s ease;
+  overflow-x: hidden;
 }
 
 .sidebar-header {
   padding: var(--spacing-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  padding: 4px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.toggle-btn:hover {
+  color: var(--text-primary);
+}
+
+/* ---- Barra recolhida: so os icones ---------------------------------- */
+
+:host(.recolhida) {
+  width: 72px;
+}
+
+:host(.recolhida) .sidebar-header {
+  padding: var(--spacing-lg) 0;
+  justify-content: center;
+}
+
+/* O texto dos itens do menu e solto no HTML, ao lado do <i>, entao nao da
+   para escondê-lo com display:none. Zerar a fonte do item e devolver o
+   tamanho ao icone resolve sem mexer no HTML. */
+:host(.recolhida) .nav-item {
+  font-size: 0;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 0;
+}
+
+:host(.recolhida) .nav-item i {
+  font-size: 1.35rem;
+}
+
+:host(.recolhida) .logo h2,
+:host(.recolhida) .nav-title,
+:host(.recolhida) .user-info {
+  display: none;
+}
+
+:host(.recolhida) .sidebar-nav {
+  padding: 0 var(--spacing-sm);
+}
+
+:host(.recolhida) .sidebar-footer {
+  padding: var(--spacing-lg) 0;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  justify-content: center;
 }
 
 .logo {

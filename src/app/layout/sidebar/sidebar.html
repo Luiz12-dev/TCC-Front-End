@@ -3,6 +3,13 @@
     <div class="logo-icon"><i class="ph ph-scissors"></i></div>
     <h2>CORTÊS</h2>
   </div>
+  <button
+    class="toggle-btn"
+    type="button"
+    (click)="alternarRecolhida()"
+    [title]="recolhida ? 'Expandir menu' : 'Recolher menu'">
+    <i class="ph" [class.ph-caret-left]="!recolhida" [class.ph-caret-right]="recolhida"></i>
+  </button>
 </div>
 
 <div class="sidebar-nav">
